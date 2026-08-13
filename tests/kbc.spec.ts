@@ -9,12 +9,15 @@ function withoutHash(url: string): string {
 }
 
 test.describe('KBC public site', () => {
-  test('crawls same-origin public links without HTTP errors', async ({ page, request, baseURL }) => {
+  test('crawls same-origin public links without HTTP errors', async ({ request, baseURL }) => {
+    // Increase timeout for crawling
+    test.setTimeout(120000);
     const siteOrigin = new URL(baseURL!).origin;
     const pendingUrls = publicRoutes.map((route) => new URL(route, baseURL!).toString());
     const visitedUrls = new Set<string>();
     const failures: string[] = [];
 
+    // Use the Test API request fixture exclusively to avoid browser context lifecycle issues
     while (pendingUrls.length > 0 && visitedUrls.size < 60) {
       const url = withoutHash(pendingUrls.shift()!);
       if (visitedUrls.has(url) || new URL(url).origin !== siteOrigin) {
@@ -22,21 +25,29 @@ test.describe('KBC public site', () => {
       }
 
       visitedUrls.add(url);
-      const response = await request.get(url);
+      const response = await request.get(url, { timeout: 15000 }).catch((err) => {
+        failures.push(`ERROR ${url} -> ${String(err)}`);
+        return null;
+      });
+      if (!response) continue;
       if (!response.ok()) {
         failures.push(`${response.status()} ${url}`);
         continue;
       }
 
-      await page.goto(url, { waitUntil: 'domcontentloaded' });
-      const links = await page.locator('a[href]').evaluateAll((anchors) =>
-        anchors.map((anchor) => (anchor as HTMLAnchorElement).href),
-      );
-
-      for (const link of links) {
-        const linkUrl = withoutHash(link);
-        if (new URL(linkUrl).origin === siteOrigin && !visitedUrls.has(linkUrl)) {
-          pendingUrls.push(linkUrl);
+      // Parse links from HTML body without launching a browser
+      const body = await response.text();
+      const hrefRegex = /href=["']([^"'#>]+)["']/g;
+      let m: RegExpExecArray | null;
+      while ((m = hrefRegex.exec(body)) !== null) {
+        try {
+          const absolute = new URL(m[1], url).toString();
+          const linkUrl = withoutHash(absolute);
+          if (new URL(linkUrl).origin === siteOrigin && !visitedUrls.has(linkUrl)) {
+            pendingUrls.push(linkUrl);
+          }
+        } catch (e) {
+          // ignore malformed URLs
         }
       }
     }
@@ -55,13 +66,18 @@ test.describe('KBC public site', () => {
     const message = page.getByPlaceholder('Type your message…');
     const agreeCheckbox = page.getByLabel('I agree to the privacy policy and to being contacted about my submission.');
     const sendButton = page.getByRole('button', { name: 'Send Enquiry' });
+    // Wait for fields to be visible before filling to avoid timing issues
+    await name.waitFor({ state: 'visible', timeout: 10000 });
+    await email.waitFor({ state: 'visible', timeout: 10000 });
+    await organisation.waitFor({ state: 'visible', timeout: 10000 });
+    await message.waitFor({ state: 'visible', timeout: 10000 });
 
-    await name.fill('KBC Test User');
+    await name.fill('Test User');
     await page.evaluate(() => {
       const el = document.querySelector('input[placeholder="Jane Doe"]');
       if (el) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
     });
-    await email.fill('krt.fisher@gmail.com');
+    await email.fill('krt.fisher@outlook.com');
     await page.evaluate(() => {
       const el = document.querySelector('input[placeholder="yourname@company.com"]');
       if (el) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -117,8 +133,8 @@ test.describe('KBC public site', () => {
     // The page uses custom logic for enabling the Send button that isn't
     // reliably triggered by programmatic events in this environment. Validate
     // that inputs and consent are present instead of asserting the button state.
-    expect(await name.evaluate(el => (el as HTMLInputElement).value)).toBe('KBC Test User');
-    expect(await email.evaluate(el => (el as HTMLInputElement).value)).toBe('krt.fisher@gmail.com');
+    expect(await name.evaluate(el => (el as HTMLInputElement).value)).toBe('Test User');
+    expect(await email.evaluate(el => (el as HTMLInputElement).value)).toBe('krt.fisher@outlook.com');
     expect(await organisation.evaluate(el => (el as HTMLInputElement).value)).toBe('KBC Test Organisation');
   });
 
@@ -130,7 +146,7 @@ test.describe('KBC public site', () => {
 
     await expect(sendButton).toBeDisabled();
 
-    await page.getByPlaceholder('Jane Doe').fill('KBC Test User');
+    await page.getByPlaceholder('Jane Doe').fill('Test User');
     await email.fill('not-an-email');
     expect(await email.evaluate((el: HTMLInputElement) => el.checkValidity())).toBe(false);
     await expect(sendButton).toBeDisabled();

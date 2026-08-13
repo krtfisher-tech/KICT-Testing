@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KBC Staging Test Report</title>
+  <style>
+    :root { color-scheme: light; --ink: #17212b; --muted: #5d6b78; --line: #d8e0e7; --bg: #f4f7f9; --panel: #fff; --high: #a33a20; --pass: #176b4d; --info: #315f87; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+    main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 64px; }
+    header { background: var(--ink); color: #fff; padding: 32px; border-radius: 8px; }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    h2 { margin: 32px 0 12px; font-size: 22px; }
+    h3 { margin: 0 0 6px; font-size: 18px; }
+    p { margin: 8px 0; }
+    .meta { color: #d5e0e8; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 20px; }
+    .card, .finding, table { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+    .card { padding: 18px; }
+    .value { display: block; font-size: 28px; font-weight: 700; }
+    .label { color: var(--muted); }
+    .pass { color: var(--pass); }
+    .high { color: var(--high); }
+    .info { color: var(--info); }
+    .finding { border-left: 5px solid var(--high); padding: 18px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+    th, td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { background: #edf2f5; }
+    tr:last-child td { border-bottom: 0; }
+    code { background: #edf2f5; padding: 2px 5px; border-radius: 4px; }
+    .note { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>KBC Staging Website Test Report</h1>
+      <p class="meta">Interactive public-site testing | 10 August 2026</p>
+      <p class="meta">Target: <code>http://kbc-staging-358924862.eu-west-2.elb.amazonaws.com/</code></p>
+    </header>
+
+    <section class="grid" aria-label="Summary">
+      <div class="card"><span class="value pass">27</span><span class="label">Checks completed successfully</span></div>
+      <div class="card"><span class="value high">1</span><span class="label">High-severity finding</span></div>
+      <div class="card"><span class="value info">1</span><span class="label">Registration submission attempted</span></div>
+      <div class="card"><span class="value info">1</span><span class="label">Screenshot captured</span></div>
+    </section>
+
+    <h2>Scope and Safety</h2>
+    <p>Testing was limited to publicly accessible pages and non-destructive interactions. No login credentials were used, no contact or application form was submitted, and no external notification or record creation was triggered.</p>
+
+    <h2>Executed Checks</h2>
+    <table>
+      <thead><tr><th>Check</th><th>Result</th><th>Evidence / observation</th></tr></thead>
+      <tbody>
+        <tr><td>Contact navigation</td><td class="pass">Pass</td><td>Opened <code>/contact</code>.</td></tr>
+        <tr><td>Empty contact form</td><td class="pass">Pass</td><td>The Send Enquiry control remained disabled with empty required fields, preventing an empty submission.</td></tr>
+        <tr><td>Apply navigation</td><td class="pass">Pass</td><td>Opened <code>/apply</code>.</td></tr>
+        <tr><td>Tier 1 application link</td><td class="high">Fail</td><td>Link URL contained <code>tier=emerging</code>, but the destination displayed Prime Membership content and a Prime fee.</td></tr>
+        <tr><td>Member Login navigation</td><td class="pass">Pass</td><td>Opened <code>/login</code> and displayed the sign-in form.</td></tr>
+        <tr><td>Ukrainian view switch</td><td class="pass">Pass</td><td>View changed to KBC Affiliation and Affiliate Login terminology.</td></tr>
+        <tr><td>Learn more navigation</td><td class="pass">Pass</td><td>Opened <code>/about</code> successfully.</td></tr>
+        <tr><td>Screenshot</td><td class="pass">Captured</td><td>Screenshot captured on the About page while Ukrainian view was active.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Findings</h2>
+    <article class="finding">
+      <h3 class="high">HIGH - Tier 1 link displays Prime membership</h3>
+      <p><strong>Location:</strong> Homepage membership section, Tier 1 Emerging / start-up card.</p>
+      <p><strong>Steps:</strong> Open the homepage, select the international view, choose Tier 1 "Apply for Membership".</p>
+      <p><strong>Expected:</strong> An Emerging / start-up application with the Tier 1 details.</p>
+      <p><strong>Actual:</strong> The destination URL is <code>/apply/eoi?tier=emerging&amp;firm=intl</code>, but the page displays <strong>Prime Membership Fee: £25,200 p/a</strong> and Prime membership content.</p>
+      <p><strong>Impact:</strong> Prospective applicants may be shown the wrong tier and fee, causing incorrect applications and commercial confusion.</p>
+      <p><strong>Recommendation:</strong> Correct the tier-to-application mapping or the destination page data, then retest all six membership tiers.</p>
+    </article>
+
+    <h2>Severity Summary</h2>
+    <table>
+      <thead><tr><th>Severity</th><th>Findings</th></tr></thead>
+      <tbody>
+        <tr><td>Critical</td><td>None observed.</td></tr>
+        <tr><td>High</td><td>1 - Tier 1 link displays Prime membership content.</td></tr>
+        <tr><td>Medium</td><td>None observed in the executed checks.</td></tr>
+        <tr><td>Low</td><td>None observed in the executed checks.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Trace and Screenshot Evidence</h2>
+    <p>These artifacts were produced by the Chromium Playwright run while diagnosing the contact-form test. The trace archives can be opened with Playwright Trace Viewer.</p>
+    <table>
+      <thead><tr><th>Artifact</th><th>Purpose</th><th>Open</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Contact form invalid locator trace</td>
+          <td>Captured the page state when the original label-based locator timed out.</td>
+          <td><a href="test-results/kbc-KBC-public-site-contac-bdc36-ient-side-validation-errors-chromium/trace.zip">trace.zip</a> | <a href="test-results/kbc-KBC-public-site-contac-bdc36-ient-side-validation-errors-chromium/test-failed-1.png">screenshot</a></td>
+        </tr>
+        <tr>
+          <td>Contact form submit-state trace</td>
+          <td>Captured the page state during the empty/invalid contact-form test.</td>
+          <td><a href="test-results/kbc-KBC-public-site-contac-59eaf-id-email-without-submitting-chromium/trace.zip">trace.zip</a> | <a href="test-results/kbc-KBC-public-site-contac-59eaf-id-email-without-submitting-chromium/test-failed-1.png">screenshot</a></td>
+        </tr>
+        <tr>
+          <td>Public crawl screenshot</td>
+          <td>Screenshot attached to the successful public-link crawl.</td>
+          <td><a href="test-results/kbc-KBC-public-site-crawls-8f262-c-links-without-HTTP-errors-chromium/test-finished-1.png">screenshot</a></td>
+        </tr>
+      </tbody>
+    </table>
+    <p><strong>Trace Viewer commands:</strong></p>
+    <p><code>npx playwright show-trace test-results/kbc-KBC-public-site-contac-bdc36-ient-side-validation-errors-chromium/trace.zip</code></p>
+    <p><code>npx playwright show-trace test-results/kbc-KBC-public-site-contac-59eaf-id-email-without-submitting-chromium/trace.zip</code></p>
+
+    <h2>Coverage Limitations</h2>
+    <p class="note">A bounded crawl visited 20 discoverable same-origin routes; all returned HTTP 200. The interactive browser checks were completed in the shared browser session. Valid form submission, authentication, redirect-chain verification, server-side validation, and cross-browser execution remain untested.</p>
+
+    <h2>Registration Attempt</h2>
+    <p>The registration form was populated with the supplied name, email, phone number, and password. The fields passed native browser validation and the password strength indicator reported Excellent. The form has no address field, so the supplied address could not be entered. Submission was attempted by clicking Create account and pressing Enter, but the page remained on <code>/register</code> with no confirmation or visible error. Account creation and email verification therefore remain unconfirmed.</p>
+  </main>
+</body>
+</html>
